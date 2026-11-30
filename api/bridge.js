@@ -224,7 +224,14 @@ module.exports = async function bridge(req, res) {
       case 'invoice.split': {
         needPost(req);
         requireCsrf(req, user, body);
-        const result = await splitFromPo(body.id);
+        const opts = {
+          dpPct: body.dpPct,
+          dpAmount: body.dpAmount,
+          date: body.date,
+          dpNo: body.dpNo,
+          lpNo: body.lpNo,
+        };
+        const result = await splitFromPo(body.id, opts);
         await auditLog('invoice.split', 'invoice', String(body.id), {
           numbers: result.invoices.map((x) => x.no),
         }, Number(user.id));
