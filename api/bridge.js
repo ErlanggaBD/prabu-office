@@ -8,6 +8,7 @@ const { auditLog } = require('../lib/audit');
 const store = require('../lib/store');
 const { upsertTx, deleteTx } = require('../lib/tx');
 const { uploadFile, redirectFile, deleteFile } = require('../lib/storage');
+const { splitFromPo } = require('../lib/invoice');
 
 function needPost(req) {
   if (req.method !== 'POST') throw new HttpError(405, { ok: false, error: 'method' });
@@ -218,6 +219,40 @@ module.exports = async function bridge(req, res) {
           po_d: Array.isArray(poD) ? poD.length : 0,
         }, Number(user.id));
         return send(res, Object.assign({ ok: true }, await store.bootstrapData()));
+      }
+
+      case 'invoice.split': {
+        needPost(req);
+        requireCsrf(req, user, body);
+        const result = await splitFromPo(body.id);
+        await auditLog('invoice.split', 'invoice', String(body.id), {
+          numbers: result.invoices.map((x) => x.no),
+        }, Number(user.id));
+        return send(res, Object.assign({ ok: true }, result));
+      }
+
+      case 'invoice.save': {
+        needPost(req);
+        requireCsrf(req, user, body);
+        const inv = body.invoice && typeof body.invoice === 'object' ? body.invoice : body;
+        if (inv.src || inv.source) {
+          throw new HttpError(403, { ok: false, error: 'Invoice dari PO tidak bisa diedit di sini.' });
+        }
+        const type = String(inv.invoiceType || inv.invoice_type || '').toLowerCase();
+        if (!['dp', 'pelunasan'].includes(type)) {
+          throw new HttpError(403, { ok: false, error: 'Jenis invoice tidak dikenali.' });
+        }
+        const rows = await store.upsertInvoice(inv);
+        await auditLog('invoice.save', 'invoice', String(inv.id), { no: inv.no ?? null }, Number(user.id));
+        return send(res, { ok: true, invoiceEntries: rows });
+      }
+
+      case 'invoice.delete': {
+        needPost(req);
+        requireCsrf(req, user, body);
+        const result = await store.deleteInvoice(body.id);
+        await auditLog('invoice.delete', 'invoice', String(body.id), [], Number(user.id));
+        return send(res, result);
       }
 
       default:

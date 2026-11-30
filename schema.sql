@@ -151,6 +151,7 @@ CREATE TABLE IF NOT EXISTS `__PREFIX__invoice_entries` (
   `id` BIGINT UNSIGNED NOT NULL,
   `source` TINYINT(1) NOT NULL DEFAULT 0,
   `transaction_id` BIGINT UNSIGNED NULL,
+  `invoice_type` VARCHAR(20) NULL,
   `no` VARCHAR(255) NULL,
   `date` DATE NULL,
   `client` VARCHAR(255) NULL,

@@ -434,7 +434,7 @@ Baris opsional (pakai titik dua):
  <div class="card"><h2>Ringkasan (yang sudah cair)</h2><div id="tot"></div></div>
  <div class="card"><h2>Per bulan dan per tahun</h2><div class="g"><div class="sc"><table id="tm"></table></div><div class="sc"><table id="ty"></table></div></div></div>
  <div class="card"><h2>Bukti pembayaran &amp; SPT per bulan</h2><p style="color:var(--mut);margin:0 0 10px">Bukti bayar diambil dari menu Bayar. SPT masa muncul setelah PDF SPT diunggah di menu Pajak.</p><div class="sc"><table><thead><tr><th>Bulan / Tahun</th><th class="n">Invoice cair</th><th>Bukti bayar</th><th>SPT Masa PPN</th><th>SPT Masa PPh</th></tr></thead><tbody id="bb"></tbody></table></div></div>
- <div class="card"><h2>Daftar invoice</h2><div class="sc"><table><thead><tr><th>Cair</th><th>ID invoice</th><th>Tanggal</th><th>Klien</th><th class="n">Nilai transaksi</th><th class="n">PPN</th><th class="n">Nilai akhir</th><th>Tgl cair</th><th>Bukti</th><th></th></tr></thead><tbody id="inv"></tbody></table></div>
+ <div class="card"><h2>Daftar invoice</h2><div class="sc"><table><thead><tr><th>Cair</th><th>ID invoice</th><th>Jenis</th><th>Tanggal</th><th>Klien</th><th class="n">Nilai transaksi</th><th class="n">PPN</th><th class="n">Nilai akhir</th><th>Tgl cair</th><th>Bukti</th><th></th></tr></thead><tbody id="inv"></tbody></table></div>
  <div class="row"><span style="color:var(--mut);font-size:12px">Nilai akhir = nilai transaksi dikurangi PPN.</span></div></div>
 </section>
 
@@ -2261,13 +2261,57 @@ function rekap(){pull();
  const grp=(f)=>{const m={};paid.forEach(d=>{const k=f(d.pd||d.date);m[k]=m[k]||[0,0];m[k][0]+=tot(d).s;m[k][1]+=tot(d).f});return Object.entries(m).sort().reverse()};
  const t=(r,h)=>`<thead><tr><th>${h}</th><th class="n">Transaksi</th><th class="n">Nilai akhir</th></tr></thead><tbody>${r.map(([k,v])=>`<tr><td>${k}</td><td class="n">${rp(v[0])}</td><td class="n">${rp(v[1])}</td></tr>`).join("")||"<tr><td colspan=3>Belum ada yang dicentang cair.</td></tr>"}</tbody>`;
  $("tm").innerHTML=t(grp(d=>d.slice(0,7)),"Bulan");$("ty").innerHTML=t(grp(d=>d.slice(0,4)),"Tahun");buktiBulanan();
- $("inv").innerHTML=D.slice().reverse().map(d=>{const x=tot(d);return`<tr><td><input type="checkbox" data-p="${d.id}" ${d.paid?"checked":""}></td><td>${esc(d.no)}</td><td>${d.date}</td><td>${esc(d.client)}</td><td class="n">${rp(x.s)}</td><td class="n">${rp(x.p)}</td><td class="n">${rp(x.f)}</td><td>${d.paid?`<input type="date" data-pd="${d.id}" value="${d.pd}" style="width:140px">`:"-"}</td><td>${d.proofUrl?`<a href="${esc(d.proofUrl)}" target="_blank" rel="noopener">Lihat</a>`:"-"}</td><td><button data-pay="${d.id}">Bayar</button> <button data-snd="${d.id}">Kirim</button> <button data-o="${d.id}">Buka</button> <button data-x="${d.id}">Hapus</button></td></tr>`}).join("")||"<tr><td colspan=10>Belum ada transaksi. Simpan dari tab Dokumen.</td></tr>"}
-$("inv").onclick=e=>{const t=e.target,d=D.find(x=>x.id==(t.dataset.o||t.dataset.x||t.dataset.p||t.dataset.pay||t.dataset.snd));if(!d)return;
- if(t.dataset.pay)payM(d);if(t.dataset.snd)sendM(d);
+ $("inv").innerHTML=D.slice().reverse().map(d=>{const x=tot(d);const typ=d.invoiceType==="dp"?"DP":d.invoiceType==="pelunasan"?"Pelunasan":(d.src?"PO":"-");const split=D.some(y=>!y.src&&y.transaction_id==d.id&&(y.invoiceType==="dp"||y.invoiceType==="pelunasan"));const act=[`<button data-pay="${d.id}">Bayar</button>`,`<button data-snd="${d.id}">Kirim</button>`,`<button data-o="${d.id}">Buka</button>`,!d.src?`<button data-e="${d.id}">Edit</button>`:"",d.src&&!split?`<button data-split="${d.id}">DP + LP</button>`:"",`<button data-x="${d.id}">Hapus</button>`].filter(Boolean).join(" ");return`<tr><td><input type="checkbox" data-p="${d.id}" ${d.paid?"checked":""}></td><td>${esc(d.no)}</td><td><span class="tag">${typ}</span></td><td>${d.date}</td><td>${esc(d.client)}</td><td class="n">${rp(x.s)}</td><td class="n">${rp(x.p)}</td><td class="n">${rp(x.f)}</td><td>${d.paid?`<input type="date" data-pd="${d.id}" value="${d.pd}" style="width:140px">`:"-"}</td><td>${d.proofUrl?`<a href="${esc(d.proofUrl)}" target="_blank" rel="noopener">Lihat</a>`:"-"}</td><td>${act}</td></tr>`}).join("")||"<tr><td colspan=11>Belum ada transaksi. Simpan dari tab Dokumen.</td></tr>"}
+$("inv").onclick=e=>{const t=e.target,d=D.find(x=>x.id==(t.dataset.o||t.dataset.x||t.dataset.p||t.dataset.pay||t.dataset.snd||t.dataset.e||t.dataset.split));if(!d)return;
+ if(t.dataset.pay)payM(d);if(t.dataset.snd)sendM(d);if(t.dataset.e)editInv(d);if(t.dataset.split)splitInv(d);
  if(t.dataset.p){d.paid=t.checked;d.pd=t.checked?(d.pd||today()):"";store("po_d",D);rekap()}
- if(t.dataset.x){if(d.src&&window.delTx&&t.textContent==="Yakin?")delTx(d.id);if(t.textContent!=="Yakin?"){t.textContent="Yakin?";setTimeout(()=>{if(t.isConnected&&t.textContent==="Yakin?")t.textContent="Hapus"},3000);return}D=D.filter(x=>x!==d);store("po_d",D);rekap();toast("Transaksi dihapus")}
+ if(t.dataset.x){if(t.textContent!=="Yakin?"){t.textContent="Yakin?";setTimeout(()=>{if(t.isConnected&&t.textContent==="Yakin?")t.textContent="Hapus"},3000);return}
+  if(d.src&&window.delTx){delTx(d.id);D=D.filter(x=>x!==d);store("po_d",D);rekap();toast("Transaksi dihapus");return}
+  if(window.PrabuCloud){PrabuCloud.api("invoice.delete",{id:d.id}).then(()=>{D=D.filter(x=>x!==d);store("po_d",D);rekap();toast("Invoice dihapus")}).catch(err=>toast("Gagal hapus: "+((err&&err.message)||err)));return}
+  D=D.filter(x=>x!==d);store("po_d",D);rekap();toast("Invoice dihapus")}
  if(t.dataset.o){if(d.src&&window.openTx)openTx(d.id);document.querySelector('[data-t=docs]').click()}};
 $("inv").onchange=e=>{const d=D.find(x=>x.id==e.target.dataset.pd);if(d){d.pd=e.target.value;store("po_d",D);rekap()}};
+
+function splitInv(d){
+ if(!window.PrabuCloud){toast("Perlu login untuk membuat invoice.");return}
+ PrabuCloud.api("invoice.split",{id:d.id}).then(r=>{
+  (r.invoices||[]).forEach(x=>{if(!D.some(y=>y.id==x.id))D.push(x)});
+  store("po_d",D);rekap();toast("Invoice DP dan pelunasan dibuat");
+ }).catch(err=>toast("Gagal: "+((err&&err.message)||err)));
+}
+function editInv(d){
+ const base=(d.items&&d.items[0]&&d.items[0].n)||(d.invoiceType==="dp"?"DP":"Invoice");
+ openM(`<h2>Edit invoice · ${esc(d.no||"-")}</h2><div class="g">
+ <label>No. invoice<input id="ie_no" value="${esc(d.no||"")}"></label>
+ <label>Tanggal<input id="ie_date" type="date" value="${esc(d.date||today())}"></label>
+ <label>Klien<input id="ie_client" value="${esc(d.client||"")}"></label>
+ <label>No. PO<input id="ie_pono" value="${esc(d.pono||"")}"></label>
+ <label style="grid-column:1/-1">Alamat<input id="ie_addr" value="${esc(d.addr||"")}"></label>
+ <label>Nilai transaksi (sebelum PPN)<input id="ie_sub" type="number" step="0.01" value="${Math.round(tot(d).s*100)/100}"></label>
+ <label>PPN (%)<input id="ie_ppn" type="number" step="0.01" value="${+d.ppn||0}"></label>
+ <label>Rekening<input id="ie_acct" value="${esc(d.acct||"")}"></label>
+ <label>Referensi<input id="ie_ref" value="${esc(d.ref||"")}"></label>
+ <label>Potongan PPh (%)<input id="ie_cut" type="number" step="0.01" value="${+d.cut||0}"></label>
+ <label>Tgl cair<input id="ie_pd" type="date" value="${esc(d.pd||"")}"></label>
+ <label style="display:flex;align-items:center;gap:8px"><input id="ie_paid" type="checkbox" ${d.paid?"checked":""}> Sudah cair</label>
+ </div><div class="row" style="justify-content:flex-end;margin-top:14px"><button data-close="1">Batal</button><button class="pri" id="ie_save">Simpan invoice</button></div>`);
+ $("ie_save").onclick=async()=>{
+  if(!window.PrabuCloud){toast("Perlu login untuk menyimpan.");return}
+  const btn=$("ie_save");btn.disabled=true;btn.textContent="Menyimpan…";
+  const obj=Object.assign({},d,{
+   no:$("ie_no").value,date:$("ie_date").value,client:$("ie_client").value,
+   addr:$("ie_addr").value,pono:$("ie_pono").value,
+   ppn:+$("ie_ppn").value||0,acct:$("ie_acct").value,ref:$("ie_ref").value,
+   cut:+$("ie_cut").value||0,paid:$("ie_paid").checked,pd:$("ie_pd").value,
+   items:[{n:base,q:1,u:"ls",p:+$("ie_sub").value||0}]
+  });
+  try{
+   await PrabuCloud.api("invoice.save",{invoice:obj});
+   const i=D.findIndex(x=>x.id==d.id);if(i>=0)D[i]=obj;else D.push(obj);
+   store("po_d",D);closeM();rekap();toast("Invoice tersimpan");
+  }catch(err){toast("Gagal simpan: "+((err&&err.message)||err));btn.disabled=false;btn.textContent="Simpan invoice"}
+ };
+}
 
 // pajak · jatuh tempo DJP + reminder H-7
 const MN_FULL=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];

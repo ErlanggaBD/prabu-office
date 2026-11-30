@@ -28,6 +28,7 @@ async function main() {
   const upgrades = [
     `ALTER TABLE ${t('files')} MODIFY kind ENUM('po','pdf','logo','bukti','spt_masa','spt_tahunan') NOT NULL`,
     `ALTER TABLE ${t('files')} ADD COLUMN ref_key VARCHAR(255) NULL AFTER doc_type`,
+    `ALTER TABLE ${t('invoice_entries')} ADD COLUMN invoice_type VARCHAR(20) NULL AFTER transaction_id`,
     `ALTER TABLE ${t('tax_done')} ADD COLUMN file_id BIGINT UNSIGNED NULL AFTER done`,
     `ALTER TABLE ${t('tax_done')} ADD COLUMN paid_file_id BIGINT UNSIGNED NULL AFTER file_id`,
     `ALTER TABLE ${t('tax_done')} ADD COLUMN note TEXT NULL AFTER paid_file_id`,
