@@ -2306,9 +2306,10 @@ async function printInv(d){
  if(pdfBusy){toast("PDF sedang dibuat");return}
  const savedT=T;
  T={id:d.transaction_id||d.id,nums:{INV:d.no||""},docDate:d.date||today(),clientName:d.client||"",clientAddr:d.addr||"",poNo:d.pono||"",poDate:d.date||today(),ppn:d.ppn||0,items:(d.items||[]).map(i=>({desc:i.n||"",qty:i.q||0,unit:i.u||"ls",price:i.p||0,disc:0,sn:""})),billMode:"full",dpPct:0,payTerm:"",dueDate:d.date||today(),notes:"",numsAuto:false,clientCode:"",materai:true};
+ const docs=document.getElementById("docs");const wasHidden=docs.classList.contains("hide");if(wasHidden)docs.classList.remove("hide");
  try{const html=R["INV"]();const area=document.getElementById("printArea");area.innerHTML=html;toast("HTML "+html.length+" page "+area.querySelectorAll(".page").length);await new Promise(r=>setTimeout(r,300));await makePdf(["INV"]);toast("PDF invoice selesai")}
  catch(e){toast("Gagal PDF: "+((e&&e.message)||e))}
- finally{T=savedT;if(!document.getElementById("docs").classList.contains("hide"))render()}
+ finally{T=savedT;if(wasHidden)docs.classList.add("hide");if(!docs.classList.contains("hide"))render()}
 }
 window.printInv=printInv;
 function editInv(d){
