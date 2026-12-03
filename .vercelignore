@@ -14,8 +14,10 @@ lib/*.php
 scripts/
 storage/
 
-# HTML asli. Versi deploy memakai app-source.html.
+# HTML asli. Versi deploy memakai app-shell + aset statis di public/.
 prabu-office (1).html
+app-source.html
+reference/
 
 # Lokal
 node_modules/

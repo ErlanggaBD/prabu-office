@@ -9,6 +9,7 @@ const store = require('../lib/store');
 const { upsertTx, deleteTx } = require('../lib/tx');
 const { uploadFile, redirectFile, deleteFile } = require('../lib/storage');
 const { splitFromPo } = require('../lib/invoice');
+const filesRoute = require('./routes/files');
 
 function needPost(req) {
   if (req.method !== 'POST') throw new HttpError(405, { ok: false, error: 'method' });
@@ -260,6 +261,12 @@ module.exports = async function bridge(req, res) {
         const result = await store.deleteInvoice(body.id);
         await auditLog('invoice.delete', 'invoice', String(body.id), [], Number(user.id));
         return send(res, result);
+      }
+
+      case 'files.token':
+      case 'file.register': {
+        const r = await filesRoute(req, res, user, body);
+        return send(res, r);
       }
 
       default:

@@ -2,9 +2,10 @@
   "name": "prabu-office",
   "rewrites": [
     { "source": "/", "destination": "/api/app" },
-    { "source": "/api.php", "destination": "/api/bridge" },
-    { "source": "/login.php", "destination": "/api/login" },
     { "source": "/app.php", "destination": "/api/app" },
+    { "source": "/login.php", "destination": "/api/login" },
+    { "source": "/api.php", "destination": "/api/bridge" },
+    { "source": "/assets/:path*", "destination": "/api/assets" },
     { "source": "/app-source.html", "destination": "/api/app" },
     { "source": "/prabu-office (1).html", "destination": "/api/app" },
     { "source": "/prabu-office%20(1).html", "destination": "/api/app" },
@@ -12,7 +13,13 @@
   ],
   "functions": {
     "api/app.js": {
-      "includeFiles": "app-source.html"
+      "includeFiles": "lib/views/app-shell.html"
+    },
+    "api/assets.js": {
+      "includeFiles": "public/assets/**"
+    },
+    "api/bridge.js": {
+      "includeFiles": "lib/**,api/routes/**"
     }
   }
 }
